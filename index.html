@@ -1,0 +1,572 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>2027跨年直播遙控器</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  :root{
+    --bg:#070510; --panel:rgba(255,255,255,.045); --panel2:rgba(255,255,255,.07);
+    --line:rgba(255,255,255,.14); --text:#f6f2ff; --muted:#b9b0d6; --dim:#8d84ad;
+    --pink:#ff4da6; --cyan:#37e6ff;
+  }
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; color:var(--text); background:var(--bg);
+    font-family:"Noto Sans TC",system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+    overflow-x:hidden;
+  }
+  button{font:inherit;color:inherit;background:none;border:none;cursor:pointer;min-height:2.25rem}
+  a{color:inherit}
+  /* ---------- background ---------- */
+  #fx{position:fixed;inset:0;z-index:0;pointer-events:none;transition:opacity .6s}
+  .aurora{position:fixed;inset:0;z-index:0;pointer-events:none;transition:opacity .6s;
+    background:
+      radial-gradient(60rem 30rem at 8% -10%,rgba(255,77,166,.28),transparent 60%),
+      radial-gradient(55rem 28rem at 95% -5%,rgba(55,230,255,.20),transparent 60%),
+      radial-gradient(50rem 34rem at 50% 115%,rgba(124,77,255,.24),transparent 65%),
+      linear-gradient(180deg,#0a0618 0%,#070510 45%,#05030d 100%);}
+  .lasers{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;transition:opacity .6s}
+  .lasers i{position:absolute;top:-12vh;width:2px;height:75vh;border-radius:2px;opacity:.5;
+    transform-origin:top center;filter:blur(.4px)}
+  body.lights-off #fx,body.lights-off .aurora,body.lights-off .lasers{opacity:0}
+  body.lights-off{background:#050409}
+  .wrap{position:relative;z-index:1;max-width:1440px;margin:0 auto;padding:20px clamp(14px,3vw,40px) 56px}
+  /* ---------- header ---------- */
+  header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 24px;padding:10px 0 18px}
+  h1{margin:0;font-size:clamp(30px,5.2vw,54px);font-weight:900;letter-spacing:.02em;line-height:1.1;
+    background:linear-gradient(92deg,#fff 5%,#ffb3d9 38%,var(--pink) 62%,#b78bff 90%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 0 18px rgba(255,77,166,.45))}
+  .countdown{display:flex;align-items:baseline;gap:12px;white-space:nowrap}
+  .countdown .lab{color:var(--muted);font-size:15px;font-weight:500}
+  .countdown .num{font-family:Archivo,"Noto Sans TC",sans-serif;font-weight:800;font-variant-numeric:tabular-nums;
+    font-size:clamp(34px,5vw,52px);line-height:1;color:#d9fbff;
+    text-shadow:0 0 10px rgba(55,230,255,.9),0 0 34px rgba(55,230,255,.55)}
+  /* ---------- layout ---------- */
+  .stage{display:grid;gap:18px;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);
+    grid-template-areas:"player selector" "detail selector";align-items:start}
+  .player-col{grid-area:player;position:sticky;top:14px}
+  .selector{grid-area:selector;min-width:0}
+  .detail{grid-area:detail}
+  @media(max-width:900px){
+    .stage{grid-template-columns:minmax(0,1fr);grid-template-areas:"player" "selector" "detail"}
+    .player-col{top:8px;z-index:5}
+  }
+  /* ---------- player ---------- */
+  .player{position:relative;aspect-ratio:16/9;border-radius:18px;overflow:hidden;background:#0b0716;
+    border:1.5px solid rgba(255,77,166,.65);
+    box-shadow:0 0 0 1px rgba(255,255,255,.06) inset,0 18px 50px rgba(0,0,0,.55),0 0 42px rgba(255,77,166,.28)}
+  .player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .placeholder{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+    background:
+      radial-gradient(34rem 16rem at 50% -20%,rgba(255,77,166,.35),transparent 65%),
+      radial-gradient(26rem 14rem at 85% 115%,rgba(55,230,255,.22),transparent 65%),
+      radial-gradient(22rem 12rem at 10% 110%,rgba(255,210,61,.14),transparent 65%),
+      linear-gradient(180deg,#150a2b,#0a0518)}
+  .ball{width:86px;height:86px;border-radius:50%;position:relative;flex:none;
+    background:
+      radial-gradient(circle at 32% 28%,rgba(255,255,255,.95),rgba(255,255,255,.25) 34%,transparent 55%),
+      repeating-linear-gradient(0deg,rgba(255,255,255,.35) 0 2px,transparent 2px 11px),
+      repeating-linear-gradient(90deg,rgba(255,255,255,.35) 0 2px,transparent 2px 11px),
+      conic-gradient(from 20deg,#ff4da6,#ffd23d,#3dff8e,#37e6ff,#b78bff,#ff4da6);
+    box-shadow:0 0 34px rgba(255,255,255,.35),0 0 70px rgba(255,77,166,.5);
+    animation:spin 14s linear infinite}
+  @keyframes spin{to{filter:hue-rotate(360deg)}}
+  .eq{display:flex;align-items:flex-end;gap:5px;height:38px}
+  .eq i{width:7px;border-radius:3px;background:linear-gradient(180deg,#fff,var(--pink));
+    box-shadow:0 0 12px rgba(255,77,166,.8);animation:eqb 1s ease-in-out infinite alternate}
+  .eq i:nth-child(1){height:45%;animation-delay:0s}.eq i:nth-child(2){height:85%;animation-delay:.15s}
+  .eq i:nth-child(3){height:60%;animation-delay:.3s}.eq i:nth-child(4){height:100%;animation-delay:.45s}
+  .eq i:nth-child(5){height:55%;animation-delay:.6s}.eq i:nth-child(6){height:90%;animation-delay:.75s}
+  .eq i:nth-child(7){height:40%;animation-delay:.9s}
+  @keyframes eqb{from{transform:scaleY(.35)}to{transform:scaleY(1)}}
+  .placeholder p{margin:0;font-size:clamp(17px,2.6vw,23px);font-weight:700;letter-spacing:.04em;
+    text-shadow:0 2px 16px rgba(0,0,0,.7)}
+  .placeholder .sub{color:var(--muted);font-size:14px;font-weight:500}
+  /* ---------- selector ---------- */
+  .times{display:flex;flex-wrap:wrap;gap:8px}
+  .times button{flex:1 1 auto;padding:9px 10px;border-radius:12px;font-weight:700;font-size:15px;
+    font-variant-numeric:tabular-nums;color:var(--muted);
+    background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(8px);
+    transition:all .18s}
+  .times button:hover{color:#fff;border-color:rgba(255,255,255,.4)}
+  .times button.on{color:#14061f;background:linear-gradient(120deg,#fff,#ffd6ec);
+    border-color:#fff;box-shadow:0 0 22px rgba(255,77,166,.55)}
+  .hint{margin:12px 2px 14px;color:var(--muted);font-size:14.5px}
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .card{--c:#ff4da6;text-align:left;border-radius:16px;padding:14px 16px 13px;min-height:118px;
+    display:flex;flex-direction:column;gap:4px;position:relative;overflow:hidden;
+    background:linear-gradient(150deg,color-mix(in srgb,var(--c) 17%,transparent),rgba(255,255,255,.03) 55%);
+    border:1.5px solid color-mix(in srgb,var(--c) 55%,transparent);
+    backdrop-filter:blur(10px);transition:transform .16s,box-shadow .16s,opacity .2s,filter .2s}
+  .card::before{content:"";position:absolute;inset:0 0 auto;height:3px;
+    background:linear-gradient(90deg,var(--c),transparent 85%)}
+  .card:hover{transform:translateY(-2px);box-shadow:0 12px 30px rgba(0,0,0,.45),0 0 24px color-mix(in srgb,var(--c) 45%,transparent)}
+  .card:active{transform:translateY(0) scale(.99)}
+  .card.sel{border:3px solid #fff;padding:12.5px 14.5px 11.5px;
+    box-shadow:0 0 0 1px rgba(0,0,0,.4),0 0 30px color-mix(in srgb,var(--c) 65%,transparent)}
+  .card.dim{opacity:.62;filter:saturate(.4)}
+  .card .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .card .place{font-weight:900;font-size:15.5px;color:var(--c);letter-spacing:.03em;white-space:nowrap}
+  .card .start{color:var(--muted);font-size:13px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .card .artist{margin-top:auto;font-size:clamp(21px,2.4vw,28px);font-weight:900;line-height:1.2;color:var(--c);
+    text-shadow:0 0 16px color-mix(in srgb,var(--c) 55%,transparent);overflow-wrap:anywhere}
+  .card .note{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13.5px}
+  .mini-eq{display:none;align-items:flex-end;gap:2.5px;height:14px}
+  .mini-eq i{width:3.5px;border-radius:2px;background:var(--c);animation:eqb .7s ease-in-out infinite alternate}
+  .mini-eq i:nth-child(1){height:55%}.mini-eq i:nth-child(2){height:100%;animation-delay:.18s}
+  .mini-eq i:nth-child(3){height:70%;animation-delay:.36s}.mini-eq i:nth-child(4){height:90%;animation-delay:.54s}
+  .card.live .mini-eq{display:inline-flex}
+  .toggles{display:flex;gap:10px;margin-top:14px}
+  .toggles button{flex:1;padding:11px;border-radius:12px;font-weight:700;font-size:15px;
+    background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(8px);transition:all .18s}
+  .toggles button:hover{border-color:rgba(255,255,255,.45);color:#fff}
+  .toggles button.on{color:#14061f;background:linear-gradient(120deg,var(--cyan),#b8f6ff);border-color:var(--cyan);
+    box-shadow:0 0 22px rgba(55,230,255,.45)}
+  /* ---------- detail ---------- */
+  .detail{--c:#ff4da6;border-radius:18px;padding:20px 22px;
+    background:linear-gradient(150deg,color-mix(in srgb,var(--c) 13%,transparent),rgba(255,255,255,.03) 60%);
+    border:1.5px solid color-mix(in srgb,var(--c) 50%,transparent);backdrop-filter:blur(10px)}
+  .detail .row{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+  .detail .place{font-size:19px;font-weight:900;color:var(--c)}
+  .detail .start{color:var(--muted);margin-top:3px;font-size:15px}
+  .detail .clock{font-family:Archivo,sans-serif;font-weight:800;font-size:26px;font-variant-numeric:tabular-nums;color:#fff}
+  .detail .artist{font-size:clamp(38px,6vw,58px);font-weight:900;line-height:1.15;margin:10px 0 4px;
+    text-shadow:0 0 26px color-mix(in srgb,var(--c) 60%,transparent);overflow-wrap:anywhere}
+  .detail .note{color:var(--text);font-size:15.5px}
+  .detail .event{color:var(--muted);margin-top:3px;font-size:15px}
+  .detail .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+  .yt-btn{display:inline-flex;align-items:center;min-height:44px;padding:10px 20px;border-radius:12px;
+    font-weight:800;text-decoration:none;color:#fff;
+    background:linear-gradient(120deg,#ff2e7e,#ff4da6);box-shadow:0 8px 26px rgba(255,46,126,.45);transition:transform .15s}
+  .yt-btn:hover{transform:translateY(-1px)}
+  .close-btn{padding:10px 18px;border-radius:12px;font-weight:700;min-height:44px;
+    background:var(--panel2);border:1px solid var(--line)}
+  .close-btn:hover{border-color:rgba(255,255,255,.5)}
+  /* ---------- timetable ---------- */
+  h2{margin:44px 0 16px;font-size:clamp(24px,3.4vw,34px);font-weight:900;letter-spacing:.02em}
+  .table-scroll{overflow-x:auto;border-radius:18px;border:1px solid var(--line);
+    background:rgba(10,6,24,.72);backdrop-filter:blur(10px);
+    scrollbar-color:#7c4dff rgba(255,255,255,.08)}
+  table{border-collapse:collapse;min-width:1560px;width:100%}
+  th,td{padding:13px 14px;text-align:left;vertical-align:top;font-size:14.5px;line-height:1.55;
+    border-bottom:1px solid rgba(255,255,255,.08)}
+  thead th{position:sticky;top:0;background:rgba(16,10,36,.97);z-index:2;padding:0}
+  thead th button{--c:#fff;width:100%;text-align:left;padding:14px;font-weight:900;font-size:16px;color:var(--c);
+    text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px;min-height:48px}
+  thead th button:hover{background:rgba(255,255,255,.07)}
+  th.time,td.time{position:sticky;left:0;background:rgba(16,10,36,.97);z-index:1;
+    font-weight:800;font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap;width:74px}
+  thead th.time{z-index:3}
+  td .tv-num{font-weight:800;color:#fff}
+  td{color:#e8e2fa}
+  tr.row-on td{background:rgba(255,77,166,.07)}
+  td.col-on,th.col-on{background:rgba(255,255,255,.055)}
+  td.time.col-on{background:rgba(16,10,36,.97)}
+  footer{margin-top:30px;color:var(--muted);font-size:14px;line-height:1.9}
+  footer p{margin:0}
+  @media(max-width:560px){
+    .cards{gap:9px}
+    .card{padding:12px 13px;min-height:108px}
+    .card.sel{padding:10.5px 11.5px}
+    .card .artist{font-size:20px}
+    .card .place{font-size:14.5px}
+    .card .start{font-size:12px}
+    .ball{width:62px;height:62px}
+    .detail{padding:16px 18px}
+  }
+  @media(prefers-reduced-motion:reduce){
+    .ball,.eq i,.mini-eq i{animation:none}
+    html{scroll-behavior:auto}
+  }
+</style>
+</head>
+<body>
+<div class="aurora" aria-hidden="true"></div>
+<div class="lasers" id="lasers" aria-hidden="true"></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<div class="wrap">
+  <header>
+    <h1>2027跨年直播遙控器</h1>
+    <div class="countdown"><span class="lab">距離 2027 還有</span><span class="num" id="countdown">--:--:--</span></div>
+  </header>
+
+  <div class="stage">
+    <div class="player-col">
+      <div class="player" id="player">
+        <div class="placeholder" id="placeholder">
+          <div class="ball" aria-hidden="true"></div>
+          <div class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <p>點一台，直播就在這裡播放</p>
+          <p class="sub">全台 12 場跨年晚會，一鍵轉台</p>
+        </div>
+      </div>
+    </div>
+
+    <section class="selector" aria-label="選台">
+      <div class="times" id="times"></div>
+      <p class="hint" id="hint"></p>
+      <div class="cards" id="cards"></div>
+      <div class="toggles">
+        <button id="lightsBtn" type="button">關燈光</button>
+        <button id="beatBtn" type="button">放節拍</button>
+      </div>
+    </section>
+
+    <section class="detail" id="detail" aria-label="目前頻道"></section>
+  </div>
+
+  <h2>整晚時間表</h2>
+  <div class="table-scroll" id="tableScroll"></div>
+
+  <footer>
+    <p>各組時間依公布的出場順序推估，實際可能差一組，以現場為準。</p>
+    <p>改作自 nye2027-remote.pages.dev，演出時段整理自 Threads 網友 smilekate7 的時間表。雲林場與各場結束時間另依 2026 年 12 月 30 日前的新聞補充。</p>
+    <p>用電腦時，按數字鍵就能轉台。播不出來時，按「到 YouTube 看」。</p>
+  </footer>
+</div>
+
+<script>
+var CHANNELS = [
+  {n:1, place:"台北", event:"臺北最HIGH新年城", start:"19:00", first:"八三夭", yt:"CxXm4gmvFmE", color:"#ff4da6",
+   tv:["10・36","中視","中天綜合台"],
+   sched:["","八三夭/5566/THE phoenix","Gummy B/孫盛希/小龍女","麋先生/FRESUKI","戴愛玲","YENA/A-Lin","101 煙火/盧廣仲"]},
+  {n:2, place:"新北", event:"1314 跨河煙火", start:"19:00", first:"江美琪", yt:"TpoWVegk_-Q", color:"#ff8a3d",
+   tv:["32","東森綜合台"],
+   sched:["","江美琪","跨河煙火/范逸臣","","","",""]},
+  {n:3, place:"桃園", event:"SMART ON 啟航未來", start:"19:00", first:"高爾宣 OSN", yt:"zPhqwstPvJU", color:"#ffd23d",
+   tv:["154・39","中視新聞台","中天娛樂台"],
+   sched:["","高爾宣 OSN/蕭景鴻（阿弟）/玖壹壹","蕭煌奇/U:NUS","鳳小岳＆壓克力柿子/楊乃文","蘇慧倫/安心亞","八三夭","GX 鼓鼓呂思緯＆蕭秉治"]},
+  {n:4, place:"新竹", event:"大新竹跨年晚會", start:"19:00", first:"香蕉哥哥", yt:"0ha4RoP9cfY", color:"#3dff8e",
+   tv:["40","東森戲劇台","民視第一台"],
+   sched:["","香蕉哥哥/L!ght Girls","黃宇寒/呂士軒/郭家瑋","王齊麟/鼓鼓呂思緯","南珉貞/陳華","蕭煌奇","Ozone"]},
+  {n:5, place:"台中水湳", event:"台中最強跨年夜", start:"19:00", first:"理想混蛋", yt:"ARreFcj_WFk", color:"#b78bff",
+   tv:["30・8・44","三立都會台","台視主頻","高點電視台"],
+   sched:["","理想混蛋/蔡亞露","TRASH/公館青少年/冰球樂團","陳忻玥/俞丞＆CED＆tiana/粗大Band","ARKis/孫淑媚","幻藍小熊/周湯豪","跨年煙火/美秀集團/VEWS＆寶寶熊"]},
+  {n:6, place:"台中麗寶", event:"包你發麗寶跨年演唱會", start:"21:00", first:"F.F.O", yt:"reytmFj6WWA", color:"#37e6ff",
+   tv:["12・29","華視 21:00","三立台灣台 22:00"],
+   sched:["","","","F.F.O/徐暐翔/帕拉斯","理想混蛋/冰球樂團","Karencici/孫淑媚","跨年煙火/公館青少年/怕胖團"]},
+  {n:7, place:"嘉義", event:"嘉義市跨年晚會", start:"18:00", first:"Angie安吉", yt:"K40ILwr9-yk", color:"#ff6b9d",
+   tv:["69","AMC電影台"],
+   sched:["Angie安吉/ACE","BK&Vigoz/Saturnday","心動家族/禾羽Kimi/Ray黃霆睿","胡恂舞/白安","張文綺/羅時豐","香蕉哥哥/梁文音/9m88","U:NUS"]},
+  {n:8, place:"台南", event:"台南好YOUNG", start:"18:00", first:"illu5ion幻影舞團", yt:"sKKEEsO1cRU", color:"#ffa94d",
+   tv:["56","TVBS","民視台灣台","民視無線台"],
+   sched:["illu5ion幻影舞團/OA-IDS KIDS＋芃芃","NEORA from Nee+ studio/POP-CORN/Dena","陳華/ARKis/小宇宋念宇","康康/曾瑋中","艾怡良/Dwagie/Saturnday","AcQUA源少年/申原昊","邱鋒澤/Solar頌樂/玖壹壹"]},
+  {n:9, place:"高雄", event:"雄嗨趴", start:"18:55", first:"OPEN家族", yt:"QpAJGpK2OU0", color:"#ffe066",
+   tv:["38","年代MUCH台","壹電視綜合台"],
+   sched:["OPEN家族","孫淑媚/Ozone","HUR+/許富凱/Wing Stars","畢書盡/閻奕格","宇宙人/FLOW","TRASH/彭佳慧",""]},
+  {n:10, place:"花蓮", event:"太平洋觀光節", start:"19:00", first:"ELL&s", yt:"nKZtpu-kq9U", color:"#69db7c",
+   tv:["33","東森超視"],
+   sched:["","ELL&s/沒有才能","洪佩瑜/BARDI/YAPPY","阿卡西檔案局/馬傑森/阿布絲","康士坦的變化球","巫啟賢/溫流","5566"]},
+  {n:11, place:"台東", event:"東！帶我走", start:"17:30", first:"徐佳瑩", firstNote:"約 18:00 登場", yt:"tE_Ggfhwon0", color:"#9775fa",
+   tv:["Hami Video"],
+   sched:["徐佳瑩","彭佳慧","滅火器","蔡健雅","韋禮安","告五人","跨年煙火/圭賢/張惠春"]},
+  {n:12, place:"雲林", event:"雲林好Young", start:"19:00", first:"蕭秉治", firstNote:"約 20:00 登場",
+   ytUrl:"https://www.youtube.com/channel/UCJkkk_rzYQ_iKbzVP8y4kbQ/streams", color:"#4dd8ff",
+   tv:["雲林縣政府 Facebook"],
+   sched:["","","蕭秉治/小男孩樂團","阿跨面/BK","卓文萱/李子森","李千娜/陳勢安","跨年倒數/理想混蛋"]}
+];
+var SLOT_HOURS = [18,19,20,21,22,23,24];
+var SLOT_LABELS = ["18:00","19:00","20:00","21:00","22:00","23:00","00:00"];
+var TARGET = Date.UTC(2026,11,31,16,0,0); /* 2027-01-01 00:00 Asia/Taipei */
+
+var selected = 1;        /* detail channel */
+var embedded = null;     /* channel currently embedded in player */
+var previewHour = null;  /* null = now */
+
+function $(id){return document.getElementById(id)}
+function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+function startMin(ch){var p=ch.start.split(":");return (+p[0])*60+(+p[1])}
+function ytWatch(ch){return ch.ytUrl || ("https://www.youtube.com/watch?v="+ch.yt)}
+
+/* Taipei clock parts */
+function taipeiNow(){
+  var fmt = new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit",
+    hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"});
+  var parts={}; fmt.formatToParts(new Date()).forEach(function(p){parts[p.type]=p.value});
+  return {y:+parts.year,mo:+parts.month,d:+parts.day,h:+parts.hour,mi:+parts.minute,s:+parts.second};
+}
+/* effective event-evening minutes for "now" */
+function nowMinutes(){
+  var t=taipeiNow(), mins=t.h*60+t.mi;
+  var afterMidnight = (t.y>2026 || (t.y===2027&&t.mo===1&&t.d===1)) && t.h<6;
+  if(t.y>=2027 && t.h<6) mins+=1440;
+  else if(t.y<2026 || (t.y===2026 && (t.mo<12 || (t.mo===12&&t.d<31)))) mins=-1; /* before the day: nothing started */
+  return mins;
+}
+function effectiveMinutes(){ return previewHour===null ? nowMinutes() : previewHour*60; }
+
+/* artist for a channel at effective minutes */
+function artistAt(ch, mins){
+  var started = mins >= startMin(ch);
+  var slotIdx=-1;
+  for(var i=0;i<SLOT_HOURS.length;i++){
+    if(SLOT_HOURS[i]*60<=mins && ch.sched[i]) slotIdx=i;
+  }
+  if(started && slotIdx>=0){
+    return {started:true, artist:ch.sched[slotIdx].split("/")[0], slot:SLOT_LABELS[slotIdx],
+      note:(previewHour===null?"推估現在登場":"推估登場")+"（"+SLOT_LABELS[slotIdx]+" 時段）"};
+  }
+  return {started:started, artist:ch.first, slot:null, note:ch.firstNote||"第一組登場"};
+}
+
+/* ---------- build static DOM ---------- */
+var timeBtns=[];
+(function buildTimes(){
+  var box=$("times");
+  var defs=[{label:"現在",hour:null}].concat(SLOT_LABELS.map(function(l,i){return{label:l,hour:SLOT_HOURS[i]}}));
+  defs.forEach(function(def){
+    var b=document.createElement("button"); b.type="button"; b.textContent=def.label;
+    b.addEventListener("click",function(){previewHour=def.hour;render();});
+    box.appendChild(b); timeBtns.push({btn:b,hour:def.hour});
+  });
+})();
+
+var cardEls=[];
+(function buildCards(){
+  var box=$("cards");
+  CHANNELS.forEach(function(ch){
+    var b=document.createElement("button"); b.type="button"; b.className="card";
+    b.style.setProperty("--c",ch.color);
+    b.setAttribute("aria-label",ch.n+" "+ch.place+" "+ch.event);
+    b.innerHTML='<span class="top"><span class="place">'+ch.n+" "+esc(ch.place)+'</span>'+
+      '<span class="start">'+ch.start+' 開播</span></span>'+
+      '<span class="artist"></span>'+
+      '<span class="note"><span class="mini-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="note-text"></span></span>';
+    b.addEventListener("click",function(){tune(ch.n);});
+    box.appendChild(b); cardEls.push(b);
+  });
+})();
+
+(function buildTable(){
+  var html="<table><thead><tr><th class='time'></th>";
+  CHANNELS.forEach(function(ch){
+    html+="<th data-col='"+ch.n+"'><button type='button' data-tune='"+ch.n+"' style='--c:"+ch.color+"'>"+
+      ch.n+" "+esc(ch.place)+"</button></th>";
+  });
+  html+="</tr></thead><tbody>";
+  html+="<tr><td class='time'>電視</td>";
+  CHANNELS.forEach(function(ch){
+    html+="<td data-col='"+ch.n+"'>"+ch.tv.map(function(line,i){
+      return i===0?"<span class='tv-num'>"+esc(line)+"</span>":esc(line);
+    }).join("<br>")+"</td>";
+  });
+  html+="</tr>";
+  SLOT_LABELS.forEach(function(label,i){
+    html+="<tr data-slot='"+i+"'><td class='time'>"+label+"</td>";
+    CHANNELS.forEach(function(ch){
+      html+="<td data-col='"+ch.n+"'>"+(ch.sched[i]?ch.sched[i].split("/").map(esc).join("<br>"):"")+"</td>";
+    });
+    html+="</tr>";
+  });
+  html+="</tbody></table>";
+  $("tableScroll").innerHTML=html;
+  Array.prototype.forEach.call(document.querySelectorAll("[data-tune]"),function(b){
+    b.addEventListener("click",function(){
+      tune(+b.getAttribute("data-tune"));
+      window.scrollTo({top:0,behavior:"smooth"});
+    });
+  });
+})();
+
+/* ---------- tuning ---------- */
+function tune(n){
+  var ch=CHANNELS[n-1];
+  selected=n;
+  if(ch.yt){
+    embedded=n;
+    $("player").innerHTML='<iframe src="https://www.youtube-nocookie.com/embed/'+ch.yt+
+      '?autoplay=1&rel=0" title="'+esc(ch.place+" "+ch.event)+' 直播" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>';
+  }else{
+    embedded=null;
+    showPlaceholder();
+    window.open(ch.ytUrl,"_blank","noopener");
+  }
+  render();
+}
+function showPlaceholder(){
+  $("player").innerHTML='<div class="placeholder"><div class="ball" aria-hidden="true"></div>'+
+    '<div class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>'+
+    '<p>點一台，直播就在這裡播放</p><p class="sub">全台 12 場跨年晚會，一鍵轉台</p></div>';
+}
+function closeStream(){ embedded=null; showPlaceholder(); render(); }
+
+document.addEventListener("keydown",function(e){
+  if(e.metaKey||e.ctrlKey||e.altKey) return;
+  var map={"1":1,"2":2,"3":3,"4":4,"5":5,"6":6,"7":7,"8":8,"9":9,"0":10,"-":11,"=":12};
+  if(map[e.key]) tune(map[e.key]);
+});
+
+/* ---------- render ---------- */
+function pad(x){return (x<10?"0":"")+x}
+function render(){
+  var mins=effectiveMinutes();
+  timeBtns.forEach(function(t){t.btn.classList.toggle("on",t.hour===previewHour);});
+
+  var hint;
+  if(previewHour!==null){
+    hint="預覽 "+(previewHour===24?"00:00":pad(previewHour)+":00")+" 的推估陣容，按「現在」回到即時。";
+  }else if(Date.now()>=TARGET){
+    hint="2027 新年快樂！點一台繼續看跨年直播。";
+  }else if(mins<17*60+30){
+    hint="晚會還沒開始，可先按上面的時間預覽。";
+  }else{
+    hint="依現在時間推估的登場陣容，點一台開始看直播。";
+  }
+  $("hint").textContent=hint;
+
+  CHANNELS.forEach(function(ch,i){
+    var a=artistAt(ch,mins), card=cardEls[i];
+    card.querySelector(".artist").textContent=a.artist;
+    card.querySelector(".note-text").textContent=a.note;
+    card.classList.toggle("dim",!a.started);
+    card.classList.toggle("live",a.started);
+    card.classList.toggle("sel",ch.n===selected);
+  });
+
+  var ch=CHANNELS[selected-1], a=artistAt(ch,mins), t=taipeiNow();
+  var detail=$("detail");
+  detail.style.setProperty("--c",ch.color);
+  detail.innerHTML=
+    '<div class="row"><div><div class="place">'+ch.n+" "+esc(ch.place)+'</div>'+
+    '<div class="start">'+ch.start+' 開播</div></div>'+
+    '<div class="clock">'+pad(t.h)+":"+pad(t.mi)+'</div></div>'+
+    '<div class="artist">'+esc(a.artist)+'</div>'+
+    '<div class="note">'+esc(a.note)+'</div>'+
+    '<div class="event">'+esc(ch.event)+'</div>'+
+    '<div class="actions"><a class="yt-btn" href="'+ytWatch(ch)+'" target="_blank" rel="noopener">到 YouTube 看</a>'+
+    (embedded!==null?'<button class="close-btn" type="button" id="closeBtn">關掉直播</button>':"")+
+    "</div>";
+  var cb=$("closeBtn");
+  if(cb) cb.addEventListener("click",closeStream);
+
+  /* timetable highlights */
+  Array.prototype.forEach.call(document.querySelectorAll("[data-col]"),function(cell){
+    cell.classList.toggle("col-on",+cell.getAttribute("data-col")===selected);
+  });
+  var activeSlot=-1;
+  SLOT_HOURS.forEach(function(h,i){ if(h*60<=mins) activeSlot=i; });
+  Array.prototype.forEach.call(document.querySelectorAll("tr[data-slot]"),function(row){
+    row.classList.toggle("row-on",+row.getAttribute("data-slot")===activeSlot);
+  });
+}
+
+function tickCountdown(){
+  var diff=Math.max(0,TARGET-Date.now());
+  var s=Math.floor(diff/1000), h=Math.floor(s/3600), m=Math.floor(s%3600/60), sec=s%60;
+  $("countdown").textContent=pad(h)+":"+pad(m)+":"+pad(sec);
+}
+tickCountdown(); render();
+setInterval(function(){tickCountdown(); if(previewHour===null) render();},1000);
+
+/* ---------- lights ---------- */
+$("lightsBtn").addEventListener("click",function(){
+  var off=document.body.classList.toggle("lights-off");
+  this.textContent=off?"開燈光":"關燈光";
+  this.classList.toggle("on",off);
+});
+
+/* ---------- beat (WebAudio synth) ---------- */
+var audioCtx=null, beatTimer=null, beatStep=0, nextNoteTime=0;
+function kick(t){var o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(45,t+.12);
+  g.gain.setValueAtTime(.9,t);g.gain.exponentialRampToValueAtTime(.001,t+.16);
+  o.connect(g).connect(audioCtx.destination);o.start(t);o.stop(t+.18);}
+function hat(t,open){var len=open?.18:.04,buf=audioCtx.createBuffer(1,audioCtx.sampleRate*len,audioCtx.sampleRate),
+  d=buf.getChannelData(0);for(var i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);
+  var src=audioCtx.createBufferSource();src.buffer=buf;
+  var f=audioCtx.createBiquadFilter();f.type="highpass";f.frequency.value=7000;
+  var g=audioCtx.createGain();g.gain.value=open?.16:.22;
+  src.connect(f).connect(g).connect(audioCtx.destination);src.start(t);}
+function bass(t,freq){var o=audioCtx.createOscillator(),g=audioCtx.createGain(),f=audioCtx.createBiquadFilter();
+  o.type="sawtooth";o.frequency.value=freq;f.type="lowpass";f.frequency.value=600;
+  g.gain.setValueAtTime(.16,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);
+  o.connect(f).connect(g).connect(audioCtx.destination);o.start(t);o.stop(t+.22);}
+var BASSLINE=[55,0,55,0,65.4,0,55,0,49,0,49,0,73.4,0,82.4,0];
+function scheduleBeat(){
+  var spb=60/128/2; /* 8th notes at 128bpm */
+  while(nextNoteTime<audioCtx.currentTime+.15){
+    var s=beatStep%16;
+    if(s%4===0)kick(nextNoteTime);
+    if(s%4===2)hat(nextNoteTime,true); else if(s%2===1)hat(nextNoteTime,false);
+    if(BASSLINE[s])bass(nextNoteTime,BASSLINE[s]);
+    nextNoteTime+=spb; beatStep++;
+  }
+}
+$("beatBtn").addEventListener("click",function(){
+  if(beatTimer){
+    clearInterval(beatTimer);beatTimer=null;
+    this.textContent="放節拍";this.classList.remove("on");return;
+  }
+  if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+  audioCtx.resume();
+  beatStep=0;nextNoteTime=audioCtx.currentTime+.06;
+  scheduleBeat();beatTimer=setInterval(scheduleBeat,40);
+  this.textContent="停節拍";this.classList.add("on");
+});
+
+/* ---------- background fx: lasers + fireworks ---------- */
+(function lasers(){
+  var box=$("lasers"),colors=["#ff4da6","#37e6ff","#ffd23d","#3dff8e","#b78bff","#ff8a3d"];
+  for(var i=0;i<14;i++){
+    var el=document.createElement("i"),left=i<7;
+    el.style.left=(left?2+Math.random()*6:92+Math.random()*6)+"vw";
+    el.style.background="linear-gradient(180deg,"+colors[i%colors.length]+",transparent)";
+    el.style.boxShadow="0 0 12px "+colors[i%colors.length];
+    el.style.transform="rotate("+((left?1:-1)*(8+Math.random()*22))+"deg)";
+    box.appendChild(el);
+  }
+})();
+(function fireworks(){
+  var cv=$("fx"),ctx=cv.getContext("2d"),W,H,parts=[],rockets=[];
+  var reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var colors=["#ff4da6","#37e6ff","#ffd23d","#3dff8e","#b78bff","#ff8a3d","#ffffff"];
+  function resize(){W=cv.width=innerWidth;H=cv.height=innerHeight;}
+  resize();addEventListener("resize",resize);
+  function launch(){
+    rockets.push({x:W*(.08+Math.random()*.84),y:H+10,vy:-(H*.011+Math.random()*3),
+      targetY:H*(.12+Math.random()*.4),color:colors[Math.floor(Math.random()*colors.length)]});
+  }
+  function burst(x,y,color){
+    for(var i=0;i<70;i++){
+      var a=Math.random()*Math.PI*2,sp=.6+Math.random()*3.6;
+      parts.push({x:x,y:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:1,
+        decay:.008+Math.random()*.012,color:Math.random()<.25?"#ffffff":color,r:1+Math.random()*1.8});
+    }
+  }
+  var last=0;
+  function frame(ts){
+    requestAnimationFrame(frame);
+    if(document.body.classList.contains("lights-off")||reduced){ctx.clearRect(0,0,W,H);return;}
+    ctx.clearRect(0,0,W,H);
+    if(ts-last>1400+Math.random()*1600){last=ts;launch();if(Math.random()<.35)setTimeout(launch,260);}
+    rockets=rockets.filter(function(r){
+      r.y+=r.vy;
+      ctx.globalAlpha=.9;ctx.fillStyle=r.color;
+      ctx.beginPath();ctx.arc(r.x,r.y,2.2,0,7);ctx.fill();
+      if(r.y<=r.targetY){burst(r.x,r.y,r.color);return false;}
+      return true;
+    });
+    parts=parts.filter(function(p){
+      p.x+=p.vx;p.y+=p.vy;p.vy+=.035;p.vx*=.985;p.life-=p.decay;
+      if(p.life<=0)return false;
+      ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.color;
+      ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();
+      return true;
+    });
+    ctx.globalAlpha=1;
+  }
+  if(!reduced)requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
